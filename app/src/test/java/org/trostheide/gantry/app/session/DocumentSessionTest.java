@@ -77,6 +77,17 @@ class DocumentSessionTest {
         assertEquals(sharedId, session.penLibrary().penForLayer(1).id());
     }
 
+    @Test void bulkPenAssignmentIsOneUndoStep() {
+        DocumentSession session = new DocumentSession();
+        session.replace(output("outline", "details", "text", "border"));
+        PenLibrary original = session.penLibrary();
+        String pen = original.penForLayer(0).id();
+        session.assignPen(List.of(1, 3), pen);
+        assertEquals(List.of(pen, pen, original.penForLayer(2).id(), pen), session.penLibrary().layerPenIds());
+        session.undo();
+        assertEquals(original, session.penLibrary());
+    }
+
     @Test void namedPenAssignmentSurvivesAppendAndMatchedReprocessing() {
         DocumentSession session = new DocumentSession();
         session.replace(output("outline", "details"));

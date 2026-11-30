@@ -819,7 +819,9 @@ overridden by the canvas-alignment re-centering at plot time.
 
 The preview also models the physical pen assigned to each layer. Use **Edit > Manage Pens...**
 to name a pen, set its preview colour and nib width, add a pen, or assign one named
-pen to several artwork layers. Editing a shared pen updates every assigned layer.
+pen to several artwork layers. Choose **Assign layers**, Ctrl/Cmd-click individual
+layers or Shift-click a range, choose the pen and press OK. Undo restores all
+previous assignments together. Editing a shared pen updates every assigned layer.
 The **Layers** list shows plot order and assigned-pen swatches. You can also set nib
 width beside a layer in millimetres; when layers share a pen, this updates their
 shared width. The canvas redraws immediately. Nib width

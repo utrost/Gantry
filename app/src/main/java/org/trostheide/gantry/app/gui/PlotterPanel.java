@@ -2289,7 +2289,7 @@ public class PlotterPanel extends JPanel {
             blocked("Add artwork before configuring pens.");
             return;
         }
-        String[] actions = {"Edit pen", "Add pen", "Assign layer", "Done"};
+        String[] actions = {"Edit pen", "Add pen", "Assign layers", "Done"};
         while (true) {
             int action = JOptionPane.showOptionDialog(this,
                     "Name physical pens, set their preview colour and nib width, and assign them to artwork layers.",
@@ -2326,18 +2326,22 @@ public class PlotterPanel extends JPanel {
                     if (action == 0) documentSession.editPen(new PenLibrary.Pen(old.id(), name.getText(), hex, widthMm));
                     else documentSession.addPen(name.getText(), hex, widthMm);
                 } else {
-                    Object layer = JOptionPane.showInputDialog(this, "Choose an artwork layer:", "Assign pen",
-                            JOptionPane.PLAIN_MESSAGE, null, java.util.stream.IntStream.range(0,
-                                    documentSession.currentOutput().layers().size())
-                                    .mapToObj(i -> (i + 1) + " · " + documentSession.currentOutput().layers().get(i).id())
-                                    .toArray(), null);
-                    if (layer == null) continue;
-                    int layerIndex = Integer.parseInt(layer.toString().split(" · ", 2)[0]) - 1;
-                    Object pen = JOptionPane.showInputDialog(this, "Assign this layer to:", "Assign pen",
-                            JOptionPane.PLAIN_MESSAGE, null, library.pens().stream()
-                                    .map(p -> p.id() + " · " + p.name()).toArray(), null);
-                    if (pen == null) continue;
-                    documentSession.assignPen(layerIndex, pen.toString().split(" · ", 2)[0]);
+                    JList<String> layers = new JList<>(java.util.stream.IntStream.range(0,
+                            documentSession.currentOutput().layers().size())
+                            .mapToObj(i -> (i + 1) + " · " + documentSession.currentOutput().layers().get(i).id())
+                            .toArray(String[]::new));
+                    layers.setVisibleRowCount(Math.min(8, layers.getModel().getSize()));
+                    layers.setSelectedIndex(0);
+                    layers.getAccessibleContext().setAccessibleName("Artwork layers");
+                    JComboBox<String> pens = new JComboBox<>(library.pens().stream()
+                            .map(p -> p.name() + " · " + p.widthMm() + " mm · " + p.id()).toArray(String[]::new));
+                    Object[] fields = {"Choose layers (Ctrl/Cmd-click or Shift-click for several):",
+                            new JScrollPane(layers), "Assign physical pen:", pens};
+                    if (JOptionPane.showConfirmDialog(this, fields, "Assign pen to layers",
+                            JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION
+                            || layers.isSelectionEmpty() || pens.getSelectedIndex() < 0) continue;
+                    documentSession.assignPen(java.util.Arrays.stream(layers.getSelectedIndices()).boxed().toList(),
+                            library.pens().get(pens.getSelectedIndex()).id());
                 }
                 onDocumentEdited();
                 documentEditor.historyAvailability();
