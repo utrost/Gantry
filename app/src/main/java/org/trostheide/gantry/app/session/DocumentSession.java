@@ -369,8 +369,14 @@ public final class DocumentSession {
         markDirty();
     }
     public void assignPen(int layerIndex, String penId) {
+        assignPen(List.of(layerIndex), penId);
+    }
+
+    public void assignPen(List<Integer> layerIndices, String penId) {
+        PenLibrary updated = penLibrary.assign(layerIndices, penId);
+        if (updated.equals(penLibrary)) return;
         snapshotForUndo();
-        penLibrary = penLibrary.assign(layerIndex, penId);
+        penLibrary = updated;
         penWidthsMm = penLibrary.widths();
         markDirty();
     }

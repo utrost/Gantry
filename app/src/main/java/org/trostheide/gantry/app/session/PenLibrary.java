@@ -66,10 +66,13 @@ public record PenLibrary(List<Pen> pens, List<String> layerPenIds) {
     }
 
     public PenLibrary assign(int layerIndex, String penId) {
-        if (layerIndex < 0 || layerIndex >= layerPenIds.size()) throw new IndexOutOfBoundsException(layerIndex);
+        return assign(List.of(layerIndex), penId);
+    }
+
+    public PenLibrary assign(List<Integer> layerIndices, String penId) {
         if (pens.stream().noneMatch(pen -> pen.id().equals(penId))) throw new IllegalArgumentException("Unknown pen " + penId);
         List<String> assigned = new ArrayList<>(layerPenIds);
-        assigned.set(layerIndex, penId);
+        for (int layerIndex : layerIndices) assigned.set(layerIndex, penId);
         return new PenLibrary(pens, assigned);
     }
 
