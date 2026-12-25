@@ -29,7 +29,7 @@ public class StyleNormalizerProcessor implements Processor {
                 }
             }
         }
-        System.out.println("Normalized styles for " + count + " elements.");
+        java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("Normalized styles for " + count + " elements.");
     }
 
     private boolean normalizeStyle(Element el) {

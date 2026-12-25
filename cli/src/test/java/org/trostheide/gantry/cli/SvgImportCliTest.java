@@ -20,6 +20,34 @@ class SvgImportCliTest {
     Path tmp;
 
     @Test
+    void fallbackRefillUsesTwoSwirlsAndConfiguredMachineDepth() throws Exception {
+        var config = new CliBatchConfig();
+        config.gcode.penMode = "zaxis";
+        config.gcode.zDown = -2;
+        var station = new CliBatchConfig.Station();
+        station.zDown = -8;
+        station.x = 5;
+        station.y = 6;
+        station.dwellMs = 321;
+        config.stations.put("default_station", station);
+        var layer = new org.trostheide.gantry.model.Layer("ink", "missing", null, 0, "dip_swirl",
+                java.util.List.of(new org.trostheide.gantry.model.command.RefillCommand(1, "missing")));
+        var dest = tmp.resolve("water.gcode");
+        CliGcodeExporter.export(new ProcessorOutput(null, java.util.List.of(layer)), config, dest.toFile());
+        var lines = Files.readAllLines(dest);
+        assertEquals(2, lines.stream().filter("G4 P0.321"::equals).count());
+        assertEquals(2, lines.stream().filter(line -> line.startsWith("G1 Z-2.00 ")).count());
+        assertEquals(4, lines.stream().filter(line -> line.startsWith("G1 X7.000 Y6.000 ")).count());
+        assertTrue(lines.stream().noneMatch(line -> line.startsWith("G1 Z-8.")));
+
+        // Failure after the temporary file has been opened must preserve an earlier export.
+        config.gcode.penMode = null;
+        org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () ->
+                CliGcodeExporter.export(new ProcessorOutput(null, java.util.List.of(layer)), config, dest.toFile()));
+        assertEquals(lines, Files.readAllLines(dest));
+    }
+
+    @Test
     void helpDoesNotRequireInputOrOutput() {
         SvgImportCli.main(new String[] {"--help"});
     }

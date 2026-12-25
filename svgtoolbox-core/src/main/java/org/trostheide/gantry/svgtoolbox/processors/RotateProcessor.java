@@ -70,7 +70,7 @@ public class RotateProcessor implements Processor {
         wrapper.setAttribute("transform", String.format(Locale.US, "rotate(%.2f, %.2f, %.2f)", angle, cx, cy));
 
         root.appendChild(wrapper);
-        System.out.println("Applied rotation: " + angle + " degrees.");
+        java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("Applied rotation: " + angle + " degrees.");
     }
 
     private double getDimension(Element root, String attr) {

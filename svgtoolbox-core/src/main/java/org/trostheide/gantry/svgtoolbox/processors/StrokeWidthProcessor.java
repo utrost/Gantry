@@ -43,7 +43,7 @@ public class StrokeWidthProcessor implements Processor {
             }
         }
         if (count > 0) {
-            System.out.println("Applied stroke-width to " + count + " elements.");
+            java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("Applied stroke-width to " + count + " elements.");
         }
     }
 

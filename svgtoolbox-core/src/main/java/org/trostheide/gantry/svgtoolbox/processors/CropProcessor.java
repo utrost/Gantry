@@ -43,7 +43,7 @@ public class CropProcessor implements Processor {
             el.getParentNode().removeChild(el);
         }
 
-        System.out.println("Cropped " + toRemove.size() + " elements outside bounds " + bounds);
+        java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("Cropped " + toRemove.size() + " elements outside bounds " + bounds);
     }
 
     private boolean isShape(Element el) {

@@ -324,7 +324,7 @@ public class GcodeBackend implements PlotterBackend {
             String banner;
             while ((banner = transport.readLine()) != null) {
                 if (!banner.isEmpty()) {
-                    System.out.println("GRBL: " + banner);
+                    java.util.logging.Logger.getLogger("gantry.grbl").fine("GRBL: " + banner);
                 }
             }
 
@@ -346,7 +346,7 @@ public class GcodeBackend implements PlotterBackend {
             pollerThread.start();
             return true;
         } catch (Exception e) {
-            System.out.println("ERROR: G-code connect failed: " + e.getMessage());
+            System.err.println("ERROR: G-code connect failed: " + e.getMessage());
             running = false;
             SerialTransport t = transport;
             if (t != null) {
@@ -373,7 +373,7 @@ public class GcodeBackend implements PlotterBackend {
                 }
             }
         } catch (GcodeBackendException e) {
-            System.out.println("ERROR: Graceful disconnect failed: " + e.getMessage());
+            System.err.println("ERROR: Graceful disconnect failed: " + e.getMessage());
         } finally {
             invalidateSafetyReview();
             wcoKnown = false;
@@ -756,7 +756,7 @@ public class GcodeBackend implements PlotterBackend {
                 if (collectRaw) {
                     rawQueue.add(line);
                 } else {
-                    System.out.println("GRBL: " + line);
+                    java.util.logging.Logger.getLogger("gantry.grbl").fine("GRBL: " + line);
                 }
             }
         }
@@ -793,40 +793,21 @@ public class GcodeBackend implements PlotterBackend {
      * work position via the position callback.
      */
     private void handleStatus(String line) {
-        if (line.length() < 2 || !line.endsWith(">")) {
-            return;
+        GrblStatus report = GrblStatus.parse(line);
+        if (report == null) return;
+        String stateToken = report.token();
+        MachineState state = report.state();
+        double[] mpos = report.machine(), wpos = report.work(), w = report.offset();
+        if (w != null) {
+            if (wcoKnown && (Math.abs(wco[0] - w[0]) > 1e-6 || Math.abs(wco[1] - w[1]) > 1e-6))
+                invalidateSafetyReview();
+            wco = w;
+            wcoKnown = Double.isFinite(w[0]) && Double.isFinite(w[1]);
         }
-        String body = line.substring(1, line.length() - 1);
-        String stateToken = body.split("\\|", 2)[0];
-        MachineState state = parseMachineState(stateToken);
-        double[] mpos = null;
-        double[] wpos = null;
-        for (String field : body.split("\\|")) {
-            if (field.startsWith("MPos:")) {
-                mpos = parseXY(field.substring(5));
-            } else if (field.startsWith("WPos:")) {
-                wpos = parseXY(field.substring(5));
-            } else if (field.startsWith("WCO:")) {
-                double[] w = parseXY(field.substring(4));
-                if (w != null) {
-                    if(wcoKnown&&(Math.abs(wco[0]-w[0])>1e-6||Math.abs(wco[1]-w[1])>1e-6))invalidateSafetyReview();
-                    wco = w;wcoKnown=Double.isFinite(w[0])&&Double.isFinite(w[1]);
-                }
-            } else if (field.startsWith("Ov:")) {
-                try {
-                    int feed = Integer.parseInt(field.substring(3).split(",")[0]);
-                    if (feed != feedOverride) {
-                        feedOverride = feed;
-                        if (speedCallback != null) {
-                            speedCallback.accept(feed);
-                        }
-                    }
-                } catch (NumberFormatException | ArrayIndexOutOfBoundsException ignored) {
-                    // malformed Ov: field, skip
-                }
-            }
+        if (report.feed() != null && report.feed() != feedOverride) {
+            feedOverride = report.feed();
+            if (speedCallback != null) speedCallback.accept(feedOverride);
         }
-
         double[] pos;
         if (wpos != null) {
             pos = wpos;
@@ -864,7 +845,7 @@ public class GcodeBackend implements PlotterBackend {
         GcodeBackendException failure = new GcodeBackendException("GRBL alarm: " + detail);
         if (terminalFailure == null) {
             terminalFailure = failure;
-            System.out.println("ERROR: " + failure.getMessage());
+            System.err.println("ERROR: " + failure.getMessage());
         }
         ackQueue.offer(FAILURE_SENTINEL);
         rawQueue.offer(detail);
@@ -878,7 +859,7 @@ public class GcodeBackend implements PlotterBackend {
         if (failure == null) {
             failure = new GcodeBackendException(message + ": " + cause.getMessage(), cause);
             terminalFailure = failure;
-            System.out.println("ERROR: " + failure.getMessage());
+            System.err.println("ERROR: " + failure.getMessage());
         }
         running = false;
         SerialTransport t = transport;
@@ -1010,32 +991,6 @@ public class GcodeBackend implements PlotterBackend {
         }
         if (System.nanoTime() >= deadline) {
             throw new GcodeBackendException("Timed out waiting for GRBL Idle/motion completion");
-        }
-    }
-
-    private static MachineState parseMachineState(String token) {
-        String base = token.split(":", 2)[0].toLowerCase(Locale.ROOT);
-        return switch (base) {
-            case "idle" -> MachineState.IDLE;
-            case "run" -> MachineState.RUN;
-            case "hold" -> MachineState.HOLD;
-            case "alarm" -> MachineState.ALARM;
-            case "jog" -> MachineState.JOG;
-            case "home" -> MachineState.HOME;
-            case "check" -> MachineState.CHECK;
-            case "door" -> MachineState.DOOR;
-            case "sleep" -> MachineState.SLEEP;
-            case "" -> MachineState.UNKNOWN;
-            default -> MachineState.OTHER;
-        };
-    }
-
-    private static double[] parseXY(String s) {
-        try {
-            String[] parts = s.split(",");
-            return new double[] { Double.parseDouble(parts[0]), Double.parseDouble(parts[1]) };
-        } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
-            return null;
         }
     }
 

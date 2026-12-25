@@ -10,20 +10,30 @@ import org.trostheide.gantry.model.command.RefillCommand;
 import org.trostheide.gantry.plotter.GcodeFileBackend;
 
 import java.io.File;
-import java.util.Locale;
+import org.trostheide.gantry.plotter.StationMotion;
+import org.trostheide.gantry.watercolor.PaintStation;
 
 final class CliGcodeExporter {
-    private static final int SWIRL_SEGMENTS = 16;
 
     private CliGcodeExporter() { }
 
-    static void export(ProcessorOutput output, CliBatchConfig config, File file) {
+    static void export(ProcessorOutput output, CliBatchConfig config, File file) throws java.io.IOException {
+        org.trostheide.gantry.model.io.AtomicFiles.write(file, temp -> write(output, config, temp));
+    }
+
+    private static void write(ProcessorOutput output, CliBatchConfig config, File file) {
         GcodeFileBackend backend = new GcodeFileBackend(config.gcode, file);
         if (!backend.connect()) {
             throw new IllegalStateException("Could not create G-code file " + file);
         }
         try {
+            var rinse = config.stations.entrySet().stream()
+                    .filter(entry -> PaintStation.isRinse(entry.getKey(), entry.getValue().behavior))
+                    .map(java.util.Map.Entry::getValue).findFirst().orElse(null);
+            boolean first = true;
             for (Layer layer : output.layers()) {
+                if (!first && rinse != null) dip(backend, rinse, null);
+                first = false;
                 for (Command command : layer.commands()) {
                     if (command instanceof MoveCommand move) {
                         backend.moveto(move.x, move.y);
@@ -32,7 +42,8 @@ final class CliGcodeExporter {
                             backend.lineto(point.x(), point.y());
                         }
                     } else if (command instanceof RefillCommand refill) {
-                        refill(backend, config.stations.get(refill.stationId));
+                        var station = StationMotion.resolveForExecution(config.stations, refill.stationId, System.err::println);
+                        if (station != null) dip(backend, station, layer.dipBehavior());
                     }
                 }
             }
@@ -41,24 +52,9 @@ final class CliGcodeExporter {
         }
     }
 
-    private static void refill(GcodeFileBackend backend, CliBatchConfig.Station station) {
-        if (station == null) {
-            return;
-        }
-        backend.penup();
-        backend.moveto(station.x, station.y);
-        backend.pendown(station.zDown);
-        if (station.dwellMs > 0) {
-            backend.sendRaw(String.format(Locale.ROOT, "G4 P%.3f", station.dwellMs / 1000.0));
-        }
-        if (("dip_swirl".equals(station.behavior) || "rinse".equals(station.behavior))
-                && station.swirlRadius > 0) {
-            for (int i = 0; i <= SWIRL_SEGMENTS; i++) {
-                double angle = 2 * Math.PI * i / SWIRL_SEGMENTS;
-                backend.lineto(station.x + station.swirlRadius * Math.cos(angle),
-                        station.y + station.swirlRadius * Math.sin(angle));
-            }
-        }
-        backend.penup();
+    private static void dip(GcodeFileBackend backend, CliBatchConfig.Station station, String override) {
+        StationMotion.dip(backend, station.x, station.y, station.dwellMs > 0 ? station.dwellMs : StationMotion.DEFAULT_DWELL_MS,
+                station.swirlRadius > 0 ? station.swirlRadius : StationMotion.DEFAULT_SWIRL_RADIUS,
+                StationMotion.behavior(override, station.behavior), () -> {});
     }
 }

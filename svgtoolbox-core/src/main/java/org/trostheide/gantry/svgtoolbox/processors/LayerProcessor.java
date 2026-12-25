@@ -78,7 +78,7 @@ public class LayerProcessor implements Processor {
         // 4. Auto-Fit ViewBox (Fixes "White Image" issues)
         updateViewBox(root, allShapes);
 
-        System.out.println("Organized " + movedCount + " shapes into " + layers.size() + " flat layers.");
+        java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("Organized " + movedCount + " shapes into " + layers.size() + " flat layers.");
     }
 
     private void updateViewBox(Element root, List<Element> shapes) {
@@ -122,9 +122,9 @@ public class LayerProcessor implements Processor {
             root.setAttribute("width", String.format(Locale.US, "%.2fpx", finalW));
             root.setAttribute("height", String.format(Locale.US, "%.2fpx", finalH));
 
-            System.out.println("RESIZED CANVAS to fit content: " + viewBox);
+            java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("RESIZED CANVAS to fit content: " + viewBox);
         } else {
-            System.out.println("WARNING: Could not calculate bounds. Content might be empty.");
+            System.err.println("SVG layer layout: bounds unavailable; keeping the existing canvas.");
         }
     }
 

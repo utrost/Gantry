@@ -66,10 +66,7 @@ public class VisualizationPanel extends JPanel {
     ArtworkInteractionListener artworkInteractionListener;
 
     enum StrokeProgressState { PENDING, ACTIVE, COMPLETED }
-    private record StrokeKey(String layerId, int commandId) { }
-    private final Map<StrokeKey, Integer> expectedStrokePasses = new HashMap<>();
-    private final Map<StrokeKey, Integer> acceptedStrokePasses = new HashMap<>();
-    private StrokeKey activeStroke;
+    private final CanvasStrokeProgress progress = new CanvasStrokeProgress();
 
     /** When true, draw dashed pen-up travel segments between consecutive strokes in the same layer. */
     boolean showTravelOverlay = false;
@@ -827,51 +824,28 @@ public class VisualizationPanel extends JPanel {
 
     /** Initializes canvas progress against the exact selected/multipass output being plotted. */
     public void beginPlotProgress(ProcessorOutput plotOutput) {
-        expectedStrokePasses.clear();
-        acceptedStrokePasses.clear();
-        activeStroke = null;
-        for (Layer layer : plotOutput.layers()) {
-            for (Command command : layer.commands()) {
-                if (command instanceof DrawCommand draw) {
-                    expectedStrokePasses.merge(new StrokeKey(layer.id(), draw.id), 1, Integer::sum);
-                }
-            }
-        }
+        progress.beginPlotProgress(plotOutput);
         repaint();
     }
 
     public void updateStrokeProgress(String layerId, int commandId, boolean accepted) {
-        StrokeKey key = new StrokeKey(layerId, commandId);
-        if (accepted) {
-            acceptedStrokePasses.merge(key, 1, Integer::sum);
-            if (key.equals(activeStroke)) activeStroke = null;
-        } else {
-            activeStroke = key;
-        }
+        progress.updateStrokeProgress(layerId, commandId, accepted);
         repaint();
     }
 
-    /** Clears only the in-flight highlight, retaining strokes already accepted before a stop. */
     public void finishPlotProgress() {
-        activeStroke = null;
+        progress.finishPlotProgress();
         repaint();
     }
 
     public void resetPlotProgress() {
-        expectedStrokePasses.clear();
-        acceptedStrokePasses.clear();
-        activeStroke = null;
+        progress.resetPlotProgress();
         repaint();
     }
 
     StrokeProgressState strokeProgressState(int pathIndex) {
         if (pathIndex < 0 || pathIndex >= pathCommandId.size()) return StrokeProgressState.PENDING;
-        StrokeKey key = new StrokeKey(pathLayerId.get(pathIndex), pathCommandId.get(pathIndex));
-        if (key.equals(activeStroke)) return StrokeProgressState.ACTIVE;
-        int expected = expectedStrokePasses.getOrDefault(key, 0);
-        int accepted = acceptedStrokePasses.getOrDefault(key, 0);
-        return expected > 0 && accepted >= expected
-                ? StrokeProgressState.COMPLETED : StrokeProgressState.PENDING;
+        return progress.strokeProgressState(pathLayerId.get(pathIndex), pathCommandId.get(pathIndex));
     }
 
     /**

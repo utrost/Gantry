@@ -89,14 +89,15 @@ final class PlotControlsPanel extends JPanel {
     }
 
     JPanel progressStrip() { JPanel strip=new JPanel(new BorderLayout(8,0));strip.add(progress,BorderLayout.WEST);progress.setPreferredSize(new Dimension(100,16));strip.add(liveTime,BorderLayout.CENTER);return strip; }
-    void rebuild(ProcessorOutput output, VisualizationPanel visualization, boolean plotting) {
+    void rebuild(ProcessorOutput output, VisualizationPanel visualization, List<Integer> included) {
+        var indices = included == null ? null : new java.util.HashSet<>(included);
         rebuilding = true; int selected=layerTable.getSelectedRow(); layerModel.setRowCount(0);
         if(output!=null)for(int i=0;i<output.layers().size();i++) {
             Layer layer=output.layers().get(i);
-            layerModel.addRow(new Object[]{true,Integer.toString(i+1),visualization.colorForLayer(i),layer.id()});
+            layerModel.addRow(new Object[]{indices == null || indices.contains(i),Integer.toString(i+1),visualization.colorForLayer(i),layer.id()});
         }
         if(selected>=0&&selected<layerModel.getRowCount())layerTable.setRowSelectionInterval(selected,selected);
-        rebuilding=false; actions.selectionChanged().run();
+        rebuilding=false;
     }
     private void editSelectedLayer(){int selected=layerTable.getSelectedRow();if(selected>=0&&!isPlotting())actions.layerSettings().edit(selected);}
     List<Integer> selectedLayers() {

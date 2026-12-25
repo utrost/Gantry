@@ -36,7 +36,7 @@ public class LinesortProcessor implements Processor {
         } else {
             sortGroup(doc.getDocumentElement(), twoOpt);
         }
-        System.out.println("Linesort: path order optimized");
+        java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("Linesort: path order optimized");
     }
 
     private void sortGroup(Element group, boolean twoOpt) {

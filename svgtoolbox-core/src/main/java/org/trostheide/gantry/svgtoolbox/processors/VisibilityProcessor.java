@@ -32,7 +32,7 @@ public class VisibilityProcessor implements Processor {
         }
         
         if (count > 0) {
-            System.out.println("Removed " + count + " elements from hidden layers.");
+            java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("Removed " + count + " elements from hidden layers.");
         }
     }
 

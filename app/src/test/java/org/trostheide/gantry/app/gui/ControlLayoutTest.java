@@ -16,7 +16,7 @@ class ControlLayoutTest {
                         ()->{}, ()->{}, value->{}, index->{}));
                 panel.rebuild(new ProcessorOutput(null, List.of(new Layer(
                         "A very long imported SVG layer name ".repeat(5), "", "#ff0000", List.of()))),
-                        new VisualizationPanel(), false);
+                        new VisualizationPanel(), null);
                 selectFirstLayer(panel);
                 scaleFonts(panel, scale);
                 panel.setSize(Math.max(300, panel.getMinimumSize().width), panel.getPreferredSize().height);

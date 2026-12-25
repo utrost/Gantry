@@ -36,7 +36,7 @@ public class LinesimplifyProcessor implements Processor {
                 count++;
             }
         }
-        System.out.println("Linesimplify: simplified " + count + " paths (tolerance: " + tolerance + ")");
+        java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("Linesimplify: simplified " + count + " paths (tolerance: " + tolerance + ")");
     }
 
     private boolean simplifyPath(Element el, double tolerance) {

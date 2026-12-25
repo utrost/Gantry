@@ -1082,6 +1082,20 @@ across restarts.
 
 ## Headless CLI
 
+Use separate paths for the source, configuration, commands, metrics and G-code.
+The SVG CLI checks these paths before writing. With `--toolbox`, crop accepts A4,
+Letter or positive finite pixel dimensions such as `800x600`. The normal result
+summary goes to stdout and errors go to stderr. Use `--toolbox-stats` for statistics.
+Processor diagnostics use the Java logging category `gantry.svgtoolbox` at FINE.
+
+CLI watercolor G-code uses the same built-in two-dip sequence as the desktop.
+A layer's dip behaviour overrides the pot default. Swirls alternate direction and
+return to the pot centre. Each dip uses the machine pen-down height. A missing
+paint station falls back to `default_station` with a warning. A configured rinse
+pot is visited between layers. Inspect existing batch jobs before plotting them
+with this version because these instructions differ from earlier CLI exports.
+
+
 ```bash
 java -jar cli/target/cli-1.0.0.jar \
   -i drawing.svg \

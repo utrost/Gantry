@@ -34,7 +34,7 @@ public class ReloopProcessor implements Processor {
         } else {
             reloopGroup(doc.getDocumentElement());
         }
-        System.out.println("Reloop: closed-path start points optimized");
+        java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("Reloop: closed-path start points optimized");
     }
 
     private void reloopGroup(Element group) {

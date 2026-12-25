@@ -30,7 +30,7 @@ public class SimplifyProcessor implements Processor {
                 count++;
             }
         }
-        System.out.println("Simplified " + count + " paths (Tolerance: " + config.simplifyTolerance() + ")");
+        java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("Simplified " + count + " paths (Tolerance: " + config.simplifyTolerance() + ")");
     }
 
     private boolean simplifyElement(Element el, double tolerance) {
