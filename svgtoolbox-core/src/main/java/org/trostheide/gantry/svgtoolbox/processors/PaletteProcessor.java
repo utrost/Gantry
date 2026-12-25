@@ -25,7 +25,7 @@ public class PaletteProcessor implements Processor {
                 quantizeAttribute(el, "fill", config);
             }
         }
-        System.out.println("Quantized colors to palette size: " + config.palette().size());
+        java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("Quantized colors to palette size: " + config.palette().size());
     }
 
     private void quantizeAttribute(Element el, String attr, Config config) {

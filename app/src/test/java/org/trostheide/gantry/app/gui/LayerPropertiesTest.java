@@ -12,10 +12,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class LayerPropertiesTest {
     @Test void inspectingALayerDoesNotChangePlotInclusionAndJobsLockEdits() throws Exception {
         SwingUtilities.invokeAndWait(()->{
+            AtomicInteger selections = new AtomicInteger();
             AtomicInteger changed=new AtomicInteger(),edited=new AtomicInteger(-1);
-            PlotControlsPanel panel=new PlotControlsPanel(new PlotControlsPanel.Actions(()->{},changed::incrementAndGet,b->{},edited::set));
+            PlotControlsPanel panel=new PlotControlsPanel(new PlotControlsPanel.Actions(selections::incrementAndGet,changed::incrementAndGet,b->{},edited::set));
             var layers=IntStream.range(0,40).mapToObj(i->new Layer("Long layer "+i+" name ".repeat(20),"","#00aa33",List.of())).toList();
-            panel.rebuild(new ProcessorOutput(null,layers),new VisualizationPanel(),false);
+            var output = new ProcessorOutput(null, layers);
+            var view = new VisualizationPanel();
+            panel.rebuild(output, view, List.of(1, 3));
+            assertEquals(List.of(1, 3), panel.selectedLayers());
+            assertEquals(0, selections.get(), "Restoring rows must not publish an intermediate selection");
+            assertEquals(0, changed.get());
+            panel.rebuild(output, view, null);
             JTable table=find(panel,JTable.class);assertNotNull(table);
             table.setRowSelectionInterval(28,28);assertEquals(40,panel.selectedLayers().size());assertEquals(0,changed.get());
             JButton properties=findButton(panel,"Pen properties…");assertTrue(properties.isEnabled());properties.doClick();assertEquals(28,edited.get());

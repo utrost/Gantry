@@ -149,6 +149,10 @@ public final class SvgImportCli {
         try {
             CommandLine cmd = parser.parse(options, args);
 
+            validatePaths(cmd);
+            if (cmd.hasOption("toolbox-crop") && !cmd.hasOption("toolbox")) {
+                throw new IllegalArgumentException("--toolbox-crop requires --toolbox");
+            }
             File inputFile = new File(cmd.getOptionValue("input"));
             File outputFile = new File(cmd.getOptionValue("output"));
             if (!inputFile.exists()) {
@@ -188,9 +192,6 @@ public final class SvgImportCli {
                 batch = CliBatchConfig.load(new File(cmd.getOptionValue("config")));
             }
             if (cmd.hasOption("map-stations")) {
-                if (batch == null) {
-                    throw new IllegalArgumentException("--map-stations requires --config");
-                }
                 List<PaintStation> stations = new ArrayList<>();
                 for (Map.Entry<String, CliBatchConfig.Station> entry : batch.stations.entrySet()) {
                     if (entry.getValue().color != null) {
@@ -207,9 +208,6 @@ public final class SvgImportCli {
                         temp -> new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(temp, metrics));
             }
             if (cmd.hasOption("gcode")) {
-                if (batch == null) {
-                    throw new IllegalArgumentException("--gcode requires --config");
-                }
                 CliGcodeExporter.export(output, batch, new File(cmd.getOptionValue("gcode")));
             }
 
@@ -217,8 +215,27 @@ public final class SvgImportCli {
                     output.layers().size(), output.metadata().totalCommands(), outputFile);
         } catch (Exception e) {
             System.err.println("Error: " + e.getMessage());
-            printHelp(options);
+            System.err.println("Use --help for available options.");
             System.exit(1);
+        }
+    }
+
+    private static void validatePaths(CommandLine cmd) throws java.io.IOException {
+        if ((cmd.hasOption("map-stations") || cmd.hasOption("gcode")) && !cmd.hasOption("config")) {
+            throw new IllegalArgumentException("--map-stations and --gcode require --config");
+        }
+        var seen = new java.util.LinkedHashMap<String, File>();
+        for (String option : java.util.List.of("input", "config", "output", "metrics", "gcode")) {
+            if (!cmd.hasOption(option)) continue;
+            File path = new File(cmd.getOptionValue(option)).getCanonicalFile();
+            for (var entry : seen.entrySet()) {
+                File other = entry.getValue();
+                if (path.equals(other) || (path.exists() && other.exists()
+                        && java.nio.file.Files.isSameFile(path.toPath(), other.toPath()))) {
+                    throw new IllegalArgumentException("--" + option + " overlaps --" + entry.getKey());
+                }
+            }
+            seen.put(option, path);
         }
     }
 
@@ -288,7 +305,7 @@ public final class SvgImportCli {
                 .hatchPattern(cmd.getOptionValue("pattern", "linear"))
                 .rotationDegrees(Double.parseDouble(cmd.getOptionValue("rotate", "0.0")))
                 .printStats(cmd.hasOption("toolbox-stats"))
-                .cropBounds(parseCrop(cmd.getOptionValue("toolbox-crop")))
+                .cropBounds(org.trostheide.gantry.svgtoolbox.CropSize.parse(cmd.getOptionValue("toolbox-crop")))
                 .optimizePaths(cmd.hasOption("optimize"))
                 .linesimplify(cmd.hasOption("linesimplify"))
                 .linesimplifyTolerance(Double.parseDouble(cmd.getOptionValue("linesimplify-tolerance", "0.378")))
@@ -303,34 +320,6 @@ public final class SvgImportCli {
                 .handdrawnWavelength(Double.parseDouble(cmd.getOptionValue("handdrawn-wavelength", "30.0")))
                 .handdrawnSeed(Long.parseLong(cmd.getOptionValue("handdrawn-seed", "1337")))
                 .build();
-    }
-
-    /** Parses a crop spec: {@code WxH}, {@code A4}, or {@code Letter}. Mirrors legacy {@code SvgToolboxRunner.parseCrop}. */
-    private static java.awt.geom.Rectangle2D parseCrop(String arg) {
-        if (arg == null || arg.isEmpty()) {
-            return null;
-        }
-        double w;
-        double h;
-        switch (arg.toUpperCase()) {
-            case "A4":
-                w = 793.7;
-                h = 1122.5;
-                break;
-            case "LETTER":
-                w = 816.0;
-                h = 1056.0;
-                break;
-            default:
-                try {
-                    String[] parts = arg.split("x");
-                    w = Double.parseDouble(parts[0]);
-                    h = Double.parseDouble(parts[1]);
-                } catch (Exception e) {
-                    return null;
-                }
-        }
-        return new java.awt.geom.Rectangle2D.Double(0, 0, w, h);
     }
 
     private static List<Color> parseColors(String arg) {

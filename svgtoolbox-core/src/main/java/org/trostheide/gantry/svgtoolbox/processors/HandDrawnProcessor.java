@@ -73,7 +73,7 @@ public class HandDrawnProcessor implements Processor {
                 count++;
             }
         }
-        System.out.println("HandDrawn: roughened " + count + " shapes (magnitude: " + magnitude
+        java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("HandDrawn: roughened " + count + " shapes (magnitude: " + magnitude
                 + ", segment: " + segment + ", wavelength: " + wavelength + ")");
     }
 

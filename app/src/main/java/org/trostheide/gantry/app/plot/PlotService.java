@@ -9,6 +9,7 @@ import org.trostheide.gantry.model.command.DrawCommand;
 import org.trostheide.gantry.model.command.MoveCommand;
 import org.trostheide.gantry.model.command.RefillCommand;
 import org.trostheide.gantry.plotter.PlotterBackend;
+import org.trostheide.gantry.plotter.StationMotion;
 import org.trostheide.gantry.watercolor.PaintStation;
 
 import java.util.List;
@@ -658,16 +659,8 @@ public class PlotService {
      * station IDs, and logs a warning if neither is configured.
      */
     private void performRefill(String stationId, String layerBehavior) {
-        StationConfig station = settings.stations.get(stationId);
-        if (station == null) {
-            station = settings.stations.get("default_station");
-            if (station == null) {
-                logCallback.accept("WARNING: Unknown station '" + stationId + "' and no default_station configured. Skipping refill.");
-                return;
-            }
-            logCallback.accept("WARNING: Unknown station '" + stationId + "'. Using default_station.");
-        }
-
+        StationConfig station = StationMotion.resolveForExecution(settings.stations, stationId, logCallback);
+        if (station == null) return;
         logCallback.accept(String.format("--- Refilling at %s (%.1f mm / %.1f mm) ---", stationId, station.x(), station.y()));
         dip(station, effectiveBehavior(layerBehavior, station));
         logCallback.accept("--- Refill Complete ---");
@@ -708,32 +701,9 @@ public class PlotService {
         logCallback.accept("--- Wet test commands completed (controller or simulation) ---");
     }
 
-    /** Number of straight segments used to approximate one full swirl circle. */
-    private static final int SWIRL_SEGMENTS = 16;
-
-    /** Dips the brush in a station's pot and, for swirl/rinse stations, circles it to load/clean evenly. */
     private void dip(StationConfig station, String behavior) {
-        checkCancellation();
-        backend.moveto(station.x(), station.y());
-        boolean swirl = "dip_swirl".equals(behavior) || "rinse".equals(behavior);
-        for (int cycle = 0; cycle < 2; cycle++) {
-            checkCancellation();
-            backend.pendown();
-            backend.dwell(station.dwellMs());
-            checkCancellation();
-            if (swirl) {
-                double r = station.swirlRadius();
-                double direction = cycle == 0 ? 1 : -1;
-                for (int i = 0; i <= SWIRL_SEGMENTS; i++) {
-                    checkCancellation();
-                    double angle = direction * 2 * Math.PI * i / SWIRL_SEGMENTS;
-                    backend.lineto(station.x() + r * Math.cos(angle), station.y() + r * Math.sin(angle));
-                }
-                backend.lineto(station.x(), station.y());
-            }
-            backend.penup();
-            backend.dwell(1);
-        }
+        StationMotion.dip(backend, station.x(), station.y(), station.dwellMs(),
+                station.swirlRadius(), behavior, this::checkCancellation);
     }
 
     private void checkCancellation() {
@@ -747,15 +717,14 @@ public class PlotService {
     }
 
     private static String effectiveBehavior(String layerBehavior, StationConfig station) {
-        return layerBehavior == null || layerBehavior.isBlank() ? station.behavior() : layerBehavior;
+        return StationMotion.behavior(layerBehavior, station.behavior());
     }
 
     /** Finds the configured rinse/clean pot (a station whose behavior or id marks it as such), if any. */
     private StationConfig findRinseStation() { return rinseStation(settings.stations); }
 
     public static StationConfig resolveStation(Map<String, StationConfig> stations, String id) {
-        StationConfig station = stations.get(id);
-        return station == null ? stations.get("default_station") : station;
+        return StationMotion.resolve(stations, id);
     }
 
     /** The same between-layer station used by execution, preview and estimation. */

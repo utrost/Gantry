@@ -1,5 +1,6 @@
 package org.trostheide.gantry.cli;
 
+import org.trostheide.gantry.plotter.StationMotion;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.trostheide.gantry.plotter.GcodeOptions;
 
@@ -19,8 +20,8 @@ public class CliBatchConfig {
         public double zDown;
         public String color;
         public String behavior = "simple_dip";
-        public long dwellMs = 500;
-        public double swirlRadius = 2;
+        public long dwellMs = StationMotion.DEFAULT_DWELL_MS;
+        public double swirlRadius = StationMotion.DEFAULT_SWIRL_RADIUS;
     }
 
     public static CliBatchConfig load(File file) throws IOException {

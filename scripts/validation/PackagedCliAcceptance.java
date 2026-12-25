@@ -22,12 +22,48 @@ public class PackagedCliAcceptance {
         Files.createDirectories(results);
         source = results.resolve("caf\u00e9.png");
         Files.copy(Path.of(args[2]), source, StandardCopyOption.REPLACE_EXISTING);
+        svgOutputContract();
         pngAndErrors();
         recipesAndOverrides();
         batches();
         Files.writeString(results.resolve("result.json"), "{\"issues\":[84,88,89,90,91],\"result\":\"passed\"}\n");
         System.out.println("PASS packaged CLI PNG, complete recipe rerun, explicit overrides, batch failure and collision/source preservation");
     }
+    static void svgOutputContract() throws Exception {
+        Path input = results.resolve("audit.svg");
+        Files.writeString(input, "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><path d='M1 1L12 12' stroke='black' fill='none'/></svg>");
+        Path output = results.resolve("audit.json");
+        Files.writeString(output, "previous output");
+        String original = Files.readString(input);
+        for (List<String> extra : List.of(List.of("--metrics", output.toString()),
+                List.of("--metrics", input.toString()), List.of("--gcode", "missing-config.gcode"),
+                List.of("--toolbox", "--toolbox-crop", "10xNaN"),
+                List.of("--toolbox", "--toolbox-crop", "oops"))) {
+            var args = new ArrayList<>(List.of("-i", input.toString(), "-o", output.toString()));
+            args.addAll(extra);
+            check(svgRun(args, false).isBlank(), "Rejected SVG invocation should leave stdout empty");
+            check(Files.readString(output).equals("previous output") && Files.readString(input).equals(original),
+                    "Rejected SVG invocation modified an existing file");
+        }
+        String summary = svgRun(List.of("-i", input.toString(), "-o", output.toString(), "--toolbox"), true);
+        check(summary.lines().count() == 1 && summary.startsWith("Wrote "), "Expected one SVG result summary");
+    }
+
+    static String svgRun(List<String> args, boolean expectSuccess) throws Exception {
+        List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-Djava.awt.headless=true", "-jar", jar.toString()));
+        command.addAll(args);
+        Path stdout = results.resolve("audit-stdout.txt"), stderr = results.resolve("audit-stderr.txt");
+        Process process = new ProcessBuilder(command).redirectOutput(stdout.toFile()).redirectError(stderr.toFile()).start();
+        if (!process.waitFor(30, TimeUnit.SECONDS)) {
+            process.destroyForcibly();
+            throw new AssertionError("SVG CLI timed out");
+        }
+        check((process.exitValue() == 0) == expectSuccess, "Unexpected exit for " + args + ": " + Files.readString(stderr));
+        if (!expectSuccess) check(Files.readString(stderr).contains("Error:"), "Expected error on stderr");
+        return Files.readString(stdout);
+    }
+
     static void pngAndErrors() throws Exception {
         Path svg = results.resolve("render.svg"), commands = results.resolve("render.commands.json");
         success("-i", source.toString(), "-o", svg.toString(), "-s", "sketch", "--format", "PNG",

@@ -35,7 +35,7 @@ public class GcodeFileBackend implements PlotterBackend {
             }
             return true;
         } catch (IOException | GcodeBackendException e) {
-            System.out.println("ERROR: Failed to open G-code file " + file + ": " + e.getMessage());
+            System.err.println("ERROR: Failed to open G-code file " + file + ": " + e.getMessage());
             if (writer != null) {
                 try {
                     writer.close();
@@ -53,17 +53,13 @@ public class GcodeFileBackend implements PlotterBackend {
         if (writer == null) {
             return;
         }
-        penup();
-        writeLine(GcodeFormatter.home());
-        IOException closeFailure = null;
-        try {
-            writer.close();
+        try (BufferedWriter closing = writer) {
+            penup();
+            writeLine(GcodeFormatter.home());
         } catch (IOException failure) {
-            closeFailure = failure;
-        }
-        writer = null;
-        if (closeFailure != null) {
-            throw new GcodeBackendException("Failed to finish G-code file " + file, closeFailure);
+            throw new GcodeBackendException("Failed to finish G-code file " + file, failure);
+        } finally {
+            writer = null;
         }
     }
 

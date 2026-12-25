@@ -15,7 +15,7 @@ public class PathOptimizeProcessor implements Processor {
 
     @Override
     public void process(Document doc, Config config) {
-        System.out.println("Optimizing path order...");
+        java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("Optimizing path order...");
         // Traverse looking for groups to optimize
         // For simplicity, we can just process the root or layer groups if we assume
         // LayerProcessor ran first?

@@ -1,5 +1,6 @@
 package org.trostheide.gantry.app.plot;
 
+import org.trostheide.gantry.plotter.StationMotion;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -25,9 +26,9 @@ public record StationConfig(double x, double y,
         @JsonProperty("swirl_radius") @JsonAlias("swirlRadius") double swirlRadius) {
 
     /** Default dwell when none is configured (matches the legacy hard-coded value). */
-    public static final int DEFAULT_DWELL_MS = 500;
+    public static final int DEFAULT_DWELL_MS = StationMotion.DEFAULT_DWELL_MS;
     /** Default swirl radius when none is configured (matches the legacy hard-coded value). */
-    public static final double DEFAULT_SWIRL_RADIUS = 2.0;
+    public static final double DEFAULT_SWIRL_RADIUS = StationMotion.DEFAULT_SWIRL_RADIUS;
 
     @JsonCreator
     public StationConfig(

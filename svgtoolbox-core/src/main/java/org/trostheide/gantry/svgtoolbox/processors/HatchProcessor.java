@@ -61,7 +61,7 @@ public class HatchProcessor implements Processor {
                 System.err.println("Skipped shape due to error: " + e.getMessage());
             }
         }
-        System.out.println("Baked geometry for " + count + " shapes.");
+        java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("Baked geometry for " + count + " shapes.");
     }
 
     private boolean shouldSkipColor(String hex, Config config) {

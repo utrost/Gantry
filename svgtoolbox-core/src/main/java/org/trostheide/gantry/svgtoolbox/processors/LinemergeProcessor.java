@@ -96,7 +96,7 @@ public class LinemergeProcessor implements Processor {
             }
         }
 
-        System.out.println("Linemerge: " + openPaths.size() + " paths remain in group");
+        java.util.logging.Logger.getLogger("gantry.svgtoolbox").fine("Linemerge: " + openPaths.size() + " paths remain in group");
     }
 
     private void replaceMerged(Element parent, Document doc, PathData a, PathData b,

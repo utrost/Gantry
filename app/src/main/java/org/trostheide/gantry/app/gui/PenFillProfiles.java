@@ -22,8 +22,8 @@ final class PenFillProfiles {
     }
     void save(Profile profile)throws IOException {
         List<Profile> profiles=new ArrayList<>(load());profiles.removeIf(p->p.name().equals(profile.name()));profiles.add(profile);
-        Files.createDirectories(file.toAbsolutePath().getParent());Path tmp=Files.createTempFile(file.toAbsolutePath().getParent(),"pen-profiles-",".tmp");
-        try{new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(tmp.toFile(),profiles);try{Files.move(tmp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}catch(AtomicMoveNotSupportedException ex){Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);}}
-        finally{Files.deleteIfExists(tmp);}
+        Files.createDirectories(file.toAbsolutePath().getParent());
+        org.trostheide.gantry.model.io.AtomicFiles.write(file.toFile(),
+                temp -> new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(temp, profiles));
     }
 }
